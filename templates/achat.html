@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Module Achat</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; padding: 20px; }
+        .form-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .total-box { font-size: 1.5em; font-weight: bold; text-align: right; color: #198754; border-top: 2px solid #ccc; padding-top: 10px;}
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; padding: 0; }
+            .container { max-width: 100%; margin: 0; }
+            .card { border: none; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+        <div class="btn-group">
+            <a href="/" class="btn btn-outline-secondary">📊 Analyse Ventes</a>
+            <a href="/achat" class="btn btn-primary active">🛒 Faire un Achat</a>
+        </div>
+    </div>
+
+    {% if msg %}
+    <div class="alert alert-info no-print">
+        {{ msg }}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-md-4 no-print">
+            <div class="form-card sticky-top" style="top: 20px;">
+                <h4 class="mb-3">➕ Ajouter un article</h4>
+                <form method="POST" action="/achat">
+                    <input type="hidden" name="action" value="add">
+
+                    <div class="mb-3">
+                        <label class="form-label">Fournisseur</label>
+                        <input type="text" name="fournisseur" class="form-control" value="{{ fournisseur }}" placeholder="Ex: Magasin Général" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">📞 Tél WhatsApp (ex: 99123456)</label>
+                        <input type="text" id="inputPhone" name="telephone" class="form-control" value="{{ telephone }}" placeholder="Numéro Tunisien">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Désignation Article</label>
+                        <input type="text" name="produit" class="form-control" list="articles-list" placeholder="Ex: Viande Hachée" autocomplete="off" required>
+                        <datalist id="articles-list">
+                            {% for art in articles %}
+                                <option value="{{ art }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Prix Unit.</label>
+                            <input type="number" step="0.001" name="prix" class="form-control" placeholder="0.000" required>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Quantité</label>
+                            <input type="number" step="0.001" name="qte" class="form-control" placeholder="1.0" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-warning">🔔 Seuil Alerte</label>
+                        <input type="number" step="0.001" name="seuil" class="form-control" placeholder="Ex: 50 (Invisible sur le bon)">
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 mb-3">Ajouter</button>
+                </form>
+
+                <form method="POST" action="/achat">
+                    <input type="hidden" name="action" value="clear">
+                    <button type="submit" class="btn btn-outline-danger w-100 btn-sm">🗑️ Nouveau Bon</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card p-4">
+                <div class="d-flex justify-content-between mb-4">
+                    <div>
+                        <strong>Date :</strong> <span id="dateToday"></span><br>
+                        <strong>Fournisseur :</strong> {{ fournisseur }}
+                    </div>
+                    <div class="text-end">
+                        <h3>BON DE COMMANDE</h3>
+                        <small>Hotel Atlantic</small>
+                    </div>
+                </div>
+
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Désignation</th>
+                            <th class="text-center">P.U</th>
+                            <th class="text-center">Qte</th>
+                            <th class="text-end">Total</th>
+                            <th class="no-print" style="width: 40px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in panier %}
+                        <tr>
+                            <td>{{ item.produit }}</td>
+                            <td class="text-center">{{ item.prix }}</td>
+                            <td class="text-center">{{ item.qte }}</td>
+                            <td class="text-end">{{ item.total }}</td>
+                            <td class="no-print">
+                                <form method="POST" action="/achat" style="margin:0;">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="index" value="{{ loop.index0 }}">
+                                    <button type="submit" class="btn btn-sm btn-danger text-white py-0">x</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted">Liste vide.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <div class="total-box">
+                    TOTAL À PAYER : {{ total_general }} TND
+                </div>
+
+                <div class="row mt-5 pt-4">
+                    <div class="col-6 text-center border-top pt-2">Signature Demandeur</div>
+                    <div class="col-6 text-center border-top pt-2">Signature Direction</div>
+                </div>
+            </div>
+
+            <div class="row mt-3 no-print">
+                <div class="col-md-6">
+                    <button onclick="window.print()" class="btn btn-dark w-100">🖨️ Imprimer Bon</button>
+                </div>
+                <div class="col-md-6">
+                    <form action="/send_whatsapp" method="POST" id="whatsappForm">
+                        <input type="hidden" name="telephone_final" id="hiddenPhone" value="{{ telephone }}">
+
+                        <button type="submit" class="btn btn-success w-100">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-whatsapp" viewBox="0 0 16 16">
+                                <path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592z"/>
+                            </svg>
+                            Envoyer via Web WhatsApp
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('dateToday').innerText = new Date().toLocaleDateString('fr-FR');
+
+    // === SCRIPT DE SYNCHRONISATION ===
+    // Copie ce que tu tapes dans le champ "Ajouter" vers le champ caché "Envoyer"
+    const inputPhone = document.getElementById('inputPhone');
+    const hiddenPhone = document.getElementById('hiddenPhone');
+
+    inputPhone.addEventListener('input', function() {
+        hiddenPhone.value = this.value;
+    });
+</script>
+</body>
+</html>

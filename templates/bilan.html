@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Bilan Financier</title>
+    <style>
+        .summary-box { border: 1px solid #ccc; padding: 15px; border-radius: 5px; background-color: #f9f9f9; }
+        .balance-box { background-color: #e8f5e9; border: 2px solid #4caf50; padding: 20px; text-align: center; border-radius: 8px; }
+        .balance-title { font-size: 1.2em; text-transform: uppercase; color: #2e7d32; }
+        .balance-amount { font-size: 2.5em; font-weight: bold; }
+        @media print {
+            .no-print { display: none !important; }
+            .balance-box { border: 2px solid #000 !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="d-flex justify-content-between mb-4 no-print">
+        <a href="/" class="btn btn-secondary">← Retour Dashboard</a>
+        <button onclick="window.print()" class="btn btn-primary btn-lg">🖨️ Imprimer</button>
+    </div>
+
+    <div class="row mb-4 border-bottom pb-3">
+        <div class="col-8">
+            <h1 class="mb-0">RAPPORT JOURNALIER</h1>
+            <h4 class="text-muted">Bilan Ventes & Achats</h4>
+        </div>
+        <div class="col-4 text-end">
+            <strong>Date :</strong> {{ metadata.date }}<br>
+            <strong>Serveur :</strong> {{ metadata.serveur }}
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-md-4">
+            <div class="summary-box text-center">
+                <h5>TOTAL VENTES (CA)</h5>
+                <h3 class="text-success">+ {{ "%.2f"|format(total_sales_ca) }} TND</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="summary-box text-center">
+                <h5>TOTAL ACHATS</h5>
+                <h3 class="text-danger">- {{ "%.2f"|format(total_purchases_cost) }} TND</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="balance-box">
+                <div class="balance-title">BALANCE</div>
+                <div class="balance-amount" style="color: {% if global_balance >= 0 %}#2e7d32{% else %}#c62828{% endif %};">
+                    {{ "%.2f"|format(global_balance) }} TND
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="mb-3 text-uppercase border-bottom pb-2">Détail des Mouvements (Stock)</h4>
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Désignation</th>
+                <th class="text-center">Vendu</th>
+                <th class="text-center">Acheté</th>
+                <th class="text-center">Stock Restant (Delta)</th>
+                <th class="text-end">Solde Financier</th>
+                <th class="text-center">Alerte</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in comparatif %}
+            <tr {% if item.seuil_atteint %}class="table-warning"{% endif %}>
+                <td class="fw-bold">{{ item.name }}</td>
+                <td class="text-center">{{ item.sold_qty }}</td>
+                <td class="text-center">{{ item.bought_qty }}</td>
+
+                <td class="text-center fw-bold">
+                    {% if item.delta_qty > 0 %}
+                        <span class="text-primary">📦 {{ item.delta_qty }}</span>
+                    {% elif item.delta_qty < 0 %}
+                        <span class="text-danger">⚠️ {{ item.delta_qty }}</span>
+                    {% else %}
+                        <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+
+                <td class="text-end fw-bold" style="color: {% if item.solde_financier >= 0 %}green{% else %}red{% endif %};">
+                    {{ "%.2f"|format(item.solde_financier) }}
+                </td>
+                <td class="text-center">
+                    {% if item.seuil_atteint %}
+                        <span class="badge bg-danger">STOCK BAS</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+</body>
+</html>
+{% endblock %}

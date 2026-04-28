@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Ventes</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f8f9fa; padding: 20px; }
+        .info-box { background: #e9ecef; border-left: 5px solid #0d6efd; padding: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .stat-val { font-size: 2em; font-weight: bold; color: #0d6efd; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>📊 Analyse Vente {% if auto_mode %}<span class="badge bg-success fs-6 align-middle">⚡ Mode Auto</span>{% endif %}</h1>
+        <div>
+            <a href="/achat" class="btn btn-success me-2">🛒 Faire un Achat</a>
+            <a href="/?manual=1" class="btn btn-secondary">Changer de Fichier</a>
+        </div>
+    </div>
+
+    {% if metadata %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <span>ℹ️ Détails <small class="text-white-50">({{ metadata.source }})</small></span>
+                    <a href="/bilan" class="btn btn-light btn-sm text-primary fw-bold">📄 Voir Bilan Imprimable</a>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3"><strong>📅 Date :</strong><br>{{ metadata.date }}</div>
+                        <div class="col-md-3"><strong>👤 Serveur :</strong><br>{{ metadata.serveur }}</div>
+                        <div class="col-md-6"><strong>🎫 Tickets :</strong><br><small>{{ metadata.ticket_debut }}</small><br><small>{{ metadata.ticket_fin }}</small></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+    {% if comparatif %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-info">
+                <div class="card-header bg-info text-dark fw-bold">⚖️ Bilan : Ventes vs Achats</div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-0 text-center table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th rowspan="2" class="align-middle text-start">Produit</th>
+                                    <th colspan="2" class="text-danger">SORTIE (Ventes)</th>
+                                    <th colspan="2" class="text-success">ENTRÉE (Achats)</th>
+                                    <th colspan="2" class="bg-light">BILAN</th>
+                                </tr>
+                                <tr>
+                                    <th class="text-danger"><small>Qté</small></th>
+                                    <th class="text-danger"><small>Recette</small></th>
+                                    <th class="text-success"><small>Qté</small></th>
+                                    <th class="text-success"><small>Coût</small></th>
+                                    <th>Mouvement<br><small>(Vendu - Achat)</small></th>
+                                    <th>Solde</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in comparatif %}
+                                <tr {% if item.seuil_atteint %}class="table-warning border-warning border-3"{% endif %}>
+                                    <td class="text-start fw-bold">
+                                        {{ item.name }}
+                                        {% if item.seuil_atteint %}
+                                            <br><span class="badge bg-danger">⚠️ STOCK BAS (≤ {{ item.seuil }})</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ item.sold_qty }}</td>
+                                    <td>{{ item.sold_total }} TND</td>
+                                    <td>{{ item.bought_qty }}</td>
+                                    <td>{{ item.bought_total }} TND</td>
+
+                                    <td style="font-weight:bold; color: {% if item.delta_qty > 0 %}red{% elif item.delta_qty < 0 %}green{% else %}gray{% endif %};">
+                                        {% if item.delta_qty > 0 %}
+                                            📉 -{{ item.delta_qty }}
+                                        {% elif item.delta_qty < 0 %}
+                                            📈 +{{ item.delta_qty * -1 }}
+                                        {% else %}
+                                            ⚖️ 0
+                                        {% endif %}
+                                    </td>
+
+                                    <td style="font-weight:bold; color: {% if item.solde_financier >= 0 %}green{% else %}red{% endif %};">
+                                        {% if item.solde_financier > 0 %}+{% endif %}{{ "%.2f"|format(item.solde_financier) }} TND
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row mb-4">
+        <div class="col-md-6"><div class="stat-card"><h3>Chiffre d'Affaires</h3><div class="stat-val">{{ total_ca }} TND</div></div></div>
+        <div class="col-md-6"><div class="stat-card"><h3>Articles Vendus</h3><div class="stat-val">{{ total_art }} Unités</div></div></div>
+    </div>
+    <div class="row mb-4">
+        <div class="col-md-6"><div class="card"><div class="card-body"><canvas id="qteChart"></canvas></div></div></div>
+        <div class="col-md-6"><div class="card"><div class="card-body"><canvas id="revChart"></canvas></div></div></div>
+    </div>
+    <div class="card">
+        <div class="card-header bg-dark text-white">Liste des Produits</div>
+        <div class="card-body"><div class="table-responsive">{% for table in tables %}{{ table|safe }}{% endfor %}</div></div>
+    </div>
+    <script>
+        const labels = {{ labels|tojson }}; const dataQte = {{ values|tojson }}; const dataRev = {{ revenues|tojson }}; const limit = 15;
+        if(document.getElementById('qteChart')){ new Chart(document.getElementById('qteChart'), { type: 'bar', data: { labels: labels.slice(0, limit), datasets: [{ label: 'Quantité', data: dataQte.slice(0, limit), backgroundColor: '#36A2EB' }] } }); }
+        if(document.getElementById('revChart')){ new Chart(document.getElementById('revChart'), { type: 'pie', data: { labels: labels.slice(0, limit), datasets: [{ data: dataRev.slice(0, limit), backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'] }] } }); }
+    </script>
+</div>
+</body>
+</html>
